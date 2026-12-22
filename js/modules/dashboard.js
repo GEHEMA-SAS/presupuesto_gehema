@@ -1,5 +1,6 @@
 /* ══ MÓDULO: DASHBOARD ══ */
 function renderDashboard(){
+  if(typeof Sync!=='undefined'&&!Sync.esEditor())return renderDashboardLectura();
   document.getElementById('kpiRow').style.display='none';
   document.getElementById('topTitle').textContent='Dashboard';
   document.getElementById('topSub').textContent=`${DB.config.mes} ${DB.config.ano} — Resumen ejecutivo`;

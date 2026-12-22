@@ -2,7 +2,7 @@
    La seguridad REAL está en el servidor (RLS + get_state/save_state).
    Esto solo evita que el usuario de solo lectura vea botones que no puede usar. */
 const Permisos = {
-  MODS_LECTURA: ['presupuesto', 'pagos', 'variaciones', 'pendientes', 'credprov'],
+  MODS_LECTURA: ['dashboard', 'presupuesto', 'pagos', 'variaciones', 'pendientes', 'credprov'],
   // funciones de onclick/onchange/oninput permitidas en modo lectura (navegar, filtrar, exportar PDF)
   OK: /^(goMod|selectCuadro|closeModal|toggle[A-Za-z]*|setPresEstado|setPresCat|setCpFiltro|renderPresupuesto|renderPendientes|renderCredProv|filtrar[A-Za-z]*|pdf[A-Za-z]*|\s*)$/,
 
@@ -18,7 +18,7 @@ const Permisos = {
     // navegación restringida
     const _goMod = window.goMod;
     window.goMod = m => _goMod(Permisos.MODS_LECTURA.includes(m) ? m : 'presupuesto');
-    if (!Permisos.MODS_LECTURA.includes(DB.currentMod)) DB.currentMod = 'presupuesto';
+    DB.currentMod = 'dashboard'; // los usuarios de solo lectura abren siempre en su Dashboard
     // bloqueo de acciones que modifican datos
     const nombreFn = (el, attr) => ((el.getAttribute(attr) || '').match(/^\s*([A-Za-z_$][\w$]*)/) || [, ''])[1];
     const bloquear = (e, attr) => {
