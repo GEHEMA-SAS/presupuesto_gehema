@@ -7,6 +7,8 @@ const Sync = {
   _t: null, _busy: false, _again: false, _ultimo: '', estado: 'ok', _bloq: false,
 
   esEditor(){ return this.role === 'editor'; },
+  esPagos(){ return this.role === 'pagos'; },          // perfil intermedio: solo cuadros de pagos abiertos
+  puedeGuardar(){ return this.role === 'editor' || this.role === 'pagos'; },
 
   _snap(){ // estado sin datos de navegación (para no guardar en la nube por cambiar de pestaña)
     return JSON.stringify(DB, (k, v) => (k === 'currentMod' || k === 'currentCuadro') ? undefined : v);
@@ -25,7 +27,7 @@ const Sync = {
   },
 
   onSave(){
-    if (!this.esEditor() || this._bloq) return;
+    if (!this.puedeGuardar() || this._bloq) return;
     try { localStorage.setItem('gehema_cloud_cache', JSON.stringify(DB)); } catch (e) {}
     if (this._snap() === this._ultimo) return;       // solo cambió la navegación
     this.setEstado('pend');
@@ -34,7 +36,7 @@ const Sync = {
   },
 
   async push(){
-    if (!this.esEditor() || this._bloq) return;
+    if (!this.puedeGuardar() || this._bloq) return;
     if (this._busy) { this._again = true; return; }
     this._busy = true; this.setEstado('guardando');
     const snap = this._snap();
@@ -66,10 +68,10 @@ const Sync = {
     this.estado = e;
     const el = document.getElementById('ucSync'); if (!el) return;
     const t = { ok: '☁ Guardado', pend: '☁ Cambios sin guardar…', guardando: '☁ Guardando…', error: '⚠ Sin conexión, reintentando', conflicto: '⛔ Conflicto de versión' }[e] || '';
-    el.textContent = this.esEditor() ? t : '👁 Solo lectura';
+    el.textContent = this.puedeGuardar() ? t : '👁 Solo lectura';
     el.style.color = (e === 'error' || e === 'conflicto') ? '#FFAB91' : '#A5D6A7';
   }
 };
 window.addEventListener('beforeunload', e => {
-  if (Sync.esEditor() && (Sync.estado === 'pend' || Sync.estado === 'guardando' || Sync.estado === 'error')) { e.preventDefault(); e.returnValue = ''; }
+  if (Sync.puedeGuardar() && (Sync.estado === 'pend' || Sync.estado === 'guardando' || Sync.estado === 'error')) { e.preventDefault(); e.returnValue = ''; }
 });

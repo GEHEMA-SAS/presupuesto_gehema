@@ -218,6 +218,7 @@ td.warn{color:var(--orange);font-weight:700}
 .user-chip button{flex:1;background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:6px;padding:4px 6px;font-size:10px;cursor:pointer}
 .user-chip button:hover{background:rgba(255,255,255,.25)}
 body.ro .solo-editor{display:none !important}
+body.pg [onclick^="reabrirCuadro"],body.pg [onclick^="cerrarCuadro"],body.pg [onclick^="abrirNuevoCuadro"]{display:none !important}
 body.ro .ro-banner{display:block}
 .ro-banner{display:none;background:#FFF8E1;color:#5D4037;border-bottom:2px solid #F9A825;font-size:11px;padding:6px 16px;font-weight:600}
 .auth-bg{position:fixed;inset:0;z-index:9999;background:linear-gradient(135deg,#0F3D14,#1A5E20 55%,#2E7D32);display:flex;align-items:center;justify-content:center;padding:16px}

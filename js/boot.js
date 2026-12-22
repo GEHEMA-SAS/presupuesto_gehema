@@ -21,7 +21,7 @@ const Boot = {
       renderSidebar();
       goMod(DB.currentMod || 'pagos');
       if (Sync.esEditor()) { try { bannerBackup(); } catch (e) {} }
-      document.addEventListener('visibilitychange', () => { if (!document.hidden && !Sync.esEditor()) Boot.recargar(true); });
+      document.addEventListener('visibilitychange', () => { if (!document.hidden && Sync.role === 'viewer') Boot.recargar(true); });
     } catch (e) {
       console.error(e);
       Auth.modo = 'login';
@@ -36,10 +36,10 @@ const Boot = {
 
   chip(){
     const c = document.getElementById('userChip'); c.style.display = 'block';
-    const ed = Sync.esEditor();
+    const ed = Sync.esEditor(), pg = Sync.esPagos();
     c.innerHTML = `<div class="uc-name">${escH(Sync.nombre || Sync.email)}</div>
-      <span class="uc-role ${ed ? 'ed' : 'ro'}">${ed ? 'Editor' : 'Solo lectura'}</span>
-      ${ed ? '' : `<div class="uc-areas">${escH(Sync.areas.join(' · ') || 'Sin áreas asignadas')}</div>`}
+      <span class="uc-role ${ed || pg ? 'ed' : 'ro'}">${ed ? 'Editor' : pg ? 'Operador de pagos' : 'Solo lectura'}</span>
+      ${ed || pg ? '' : `<div class="uc-areas">${escH(Sync.areas.join(' · ') || 'Sin áreas asignadas')}</div>`}
       <div class="uc-sync" id="ucSync"></div>
       <div class="uc-btns"><button onclick="Boot.recargar()">↻ Actualizar</button><button onclick="Auth.salir()">Salir</button></div>`;
     Sync.setEstado(Sync.estado);
