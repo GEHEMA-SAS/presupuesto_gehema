@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GEHEMA — Sistema de Pagos</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.6.0/jspdf.plugin.autotable.min.js"></script>
+
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+
+<!-- APP SHELL -->
+<div class="shell">
+
+  <!-- SIDEBAR -->
+  <nav class="sb" id="sidebar">
+    <div class="sb-logo">
+      <h1>GEHEMA</h1>
+      <p id="sbMesLabel">Sistema de Pagos</p>
+    </div>
+
+    <div class="sb-nav">
+      <div class="sb-sec-label">Módulos</div>
+      <div class="sb-item solo-editor" data-m="dashboard" onclick="goMod('dashboard')"><span class="ico">🏠</span> Dashboard</div>
+      <div class="sb-item" data-m="presupuesto" onclick="goMod('presupuesto')"><span class="ico">📊</span> Presupuesto</div>
+      <div class="sb-item" data-m="pagos" onclick="goMod('pagos')"><span class="ico">💳</span> Cuadros de Pagos</div>
+      <div class="sb-item solo-editor" data-m="saldos" onclick="goMod('saldos')"><span class="ico">🔗</span> Control de Saldos</div>
+      <div class="sb-item" data-m="variaciones" onclick="goMod('variaciones')"><span class="ico">📉</span> Variaciones</div>
+      <div class="sb-item" data-m="pendientes" onclick="goMod('pendientes')"><span class="ico">⏳</span> Pendientes</div>
+      <div class="sb-item solo-editor" data-m="obligaciones" onclick="goMod('obligaciones')"><span class="ico">🏦</span> Oblig. Financieras</div>
+      <div class="sb-item" data-m="credprov" onclick="goMod('credprov')"><span class="ico">🤝</span> Créd. Proveedores</div>
+      <div class="sb-item solo-editor" data-m="gerencia" onclick="goMod('gerencia')"><span class="ico">📑</span> Informe Gerencia</div>
+      <div class="sb-item solo-editor" data-m="usuarios" onclick="goMod('usuarios')"><span class="ico">👥</span> Usuarios y accesos</div>
+
+      <div class="sb-sec-label" style="margin-top:8px">Mes Activo</div>
+      <div id="cuadroList"></div>
+
+      <div class="solo-editor"><div class="sb-sec-label" style="margin-top:8px">Datos</div>
+      <div class="sb-item" onclick="document.getElementById('xlsmInput').click()"><span class="ico">📂</span> Importar Excel</div>
+      <div class="sb-item" onclick="exportarJSON()"><span class="ico">💾</span> Exportar backup</div>
+      <div class="sb-item" onclick="document.getElementById('jsonInput').click()"><span class="ico">📥</span> Importar backup</div>
+      <div class="sb-item" onclick="abrirRestaurar()"><span class="ico">↩</span> Restaurar punto anterior</div>
+      <div class="sb-item" onclick="goMod('config')"><span class="ico">⚙️</span> Configuración</div></div>
+    </div>
+
+    <div class="user-chip" id="userChip"></div>
+    <div class="sb-foot solo-editor">
+      <div class="sb-foot-label">Saldo Actual</div>
+      <div class="sb-foot-val" id="sbSaldo">—</div>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <div style="flex:1">
+        <div class="topbar-title" id="topTitle">GEHEMA — Sistema de Pagos</div>
+        <div class="topbar-sub" id="topSub"></div>
+      </div>
+      <div class="btn-group" id="topActions"></div>
+    </div>
+
+    <!-- KPI (solo cuadro activo) -->
+    <div class="kpi-row" id="kpiRow" style="display:none">
+      <div class="kpi-cell"><div class="kpi-label" id="kl0">Saldo Inicial</div><div class="kpi-val" id="kv0">—</div></div>
+      <div class="kpi-cell"><div class="kpi-label">(+) Ingresos</div><div class="kpi-val pos" id="kv1">—</div></div>
+      <div class="kpi-cell"><div class="kpi-label">(−) Egresos</div><div class="kpi-val neg" id="kv2">—</div></div>
+      <div class="kpi-cell"><div class="kpi-label">Saldo Final</div><div class="kpi-val" id="kv3">—</div></div>
+      <div class="kpi-cell"><div class="kpi-label">Pagos</div><div class="kpi-val xl" id="kv4">0</div></div>
+    </div>
+
+    <div class="scroll-area" id="scrollArea"></div>
+  </div>
+</div>
+
+<!-- MODALES -->
+<div class="modal-bg" id="modalNuevoCuadro" style="display:none">
+  <div class="modal">
+    <h3>Nuevo Cuadro de Pagos</h3>
+    <div class="form-grid">
+      <div class="fg"><label>ID del Cuadro</label><input id="nc_id" placeholder="GH-07-NOV"></div>
+      <div class="fg"><label>Fecha</label><input type="date" id="nc_fecha"></div>
+      <div class="fg"><label>Saldo inicial (arrastrado)</label><input type="text" inputmode="numeric" data-miles id="nc_si" placeholder="0"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('modalNuevoCuadro')">Cancelar</button>
+      <button class="btn btn-primary" onclick="crearCuadro()">Crear</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modalNuevoItem" style="display:none">
+  <div class="modal">
+    <h3 id="niTitle">Agregar ítem presupuestal</h3>
+    <div class="form-grid">
+      <div class="fg"><label>ID</label><input id="ni_id" placeholder="PV-OP-050"></div>
+      <div class="fg"><label>Área</label>
+        <select id="ni_area">
+          <option>Financiero</option><option>Gestión Humana</option><option>Operaciones</option>
+          <option>Administrativo</option><option>Gerencia</option><option>HSEQ</option>
+        </select>
+      </div>
+      <div class="fg"><label>Categoría</label><input id="ni_cat" placeholder="Proveedores"></div>
+      <div class="fg"><label>Tipo</label>
+        <select id="ni_tipo"><option>Fijo</option><option>Variable</option></select>
+      </div>
+      <div class="fg" style="grid-column:span 2"><label>Concepto</label><input id="ni_conc" placeholder="Descripción del gasto"></div>
+      <div class="fg"><label>Proveedor</label><input id="ni_prov" placeholder="Nombre proveedor"></div>
+      <div class="fg"><label>Valor presupuestado $</label><input id="ni_val" type="text" inputmode="numeric" data-miles placeholder="0"></div>
+      <div class="fg"><label>Estado</label>
+        <select id="ni_est">
+          <option>Pendiente</option>
+          <option>Solicitado a Gerencia</option>
+          <option>Aprobado Gerencia</option>
+          <option>Programado</option>
+          <option>Reprogramado</option>
+          <option>Cancelado</option>
+          <option>Pago Parcial</option>
+          <option>Ejecutado</option>
+        </select>
+      </div>
+      <div class="fg"><label>📅 Fecha estimada de pago</label><input id="ni_fechaPago" type="date"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('modalNuevoItem')">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarItem()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modalConfig" style="display:none">
+  <div class="modal">
+    <h3>Configuración</h3>
+    <div class="form-grid">
+      <div class="fg"><label>Mes activo</label><input id="cfg_mes" placeholder="NOVIEMBRE"></div>
+      <div class="fg"><label>Año</label><input id="cfg_ano" type="number" placeholder="2026"></div>
+      <div class="fg" style="grid-column:span 2"><label>Empresa</label><input id="cfg_empresa" value="GEHEMA SAS"></div>
+      <div class="fg"><label>NIT</label><input id="cfg_nit" value="900.290.982"></div>
+    </div>
+    <div style="margin-top:14px;padding:13px 14px;background:var(--gv5);border:1px solid var(--border);border-radius:var(--r2)">
+      <div style="font-weight:700;font-size:12px;color:var(--gv1);margin-bottom:6px">📅 Abrir nuevo mes</div>
+      <div style="font-size:11px;color:var(--fg2);margin-bottom:8px">Archiva el mes actual y empieza uno nuevo. Los cuadros y el historial se conservan.</div>
+      <button class="btn btn-primary btn-sm" onclick="closeModal('modalConfig');abrirNuevoMes()">+ Nuevo Mes</button>
+    </div>
+    <div style="margin-top:10px;padding:12px;background:var(--redbg);border-radius:var(--r2);font-size:12px;color:var(--red)">
+      ⚠️ <strong>Borrar todos los datos:</strong>
+      <button class="btn btn-danger btn-xs" style="margin-left:8px" onclick="borrarTodo()">Borrar todo</button>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('modalConfig')">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarConfig()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Confirmación genérico -->
+<div class="modal-bg" id="modalConfirm" style="display:none">
+  <div class="modal" style="max-width:420px">
+    <h3 id="mconf_titulo"></h3>
+    <p id="mconf_msg" style="font-size:13px;color:var(--fg2);margin:10px 0 18px"></p>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('modalConfirm')">Cancelar</button>
+      <button class="btn btn-primary" id="mconf_ok">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Nuevo Mes -->
+<div class="modal-bg" id="modalNuevoMes" style="display:none">
+  <div class="modal">
+    <h3>📅 Abrir nuevo mes</h3>
+    <p style="font-size:12px;color:var(--fg2);margin-bottom:14px">El mes actual quedará archivado. Los cuadros de pagos e historial se conservan completos.</p>
+    <div class="form-grid">
+      <div class="fg"><label>Nuevo mes</label>
+        <select id="nm_mes" style="width:100%">
+          <option>ENERO</option><option>FEBRERO</option><option>MARZO</option>
+          <option>ABRIL</option><option>MAYO</option><option>JUNIO</option>
+          <option>JULIO</option><option>AGOSTO</option><option>SEPTIEMBRE</option>
+          <option>OCTUBRE</option><option>NOVIEMBRE</option><option selected>DICIEMBRE</option>
+        </select>
+      </div>
+      <div class="fg"><label>Año</label><input id="nm_ano" type="number" value="2026"></div>
+    </div>
+    <div style="margin-top:12px;padding:12px;background:var(--surf2);border-radius:var(--r2);font-size:12px">
+      <div style="font-weight:700;margin-bottom:6px">¿Qué pasa con el presupuesto?</div>
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-bottom:6px">
+        <input type="radio" name="nm_pres" value="nuevo" checked> Empezar presupuesto en blanco (recomendado)
+      </label>
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+        <input type="radio" name="nm_pres" value="copiar"> Copiar ítems del mes anterior como base
+      </label>
+    </div>
+    <div style="margin-top:10px;padding:12px;background:var(--surf2);border-radius:var(--r2);font-size:12px">
+      <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer">
+        <input type="checkbox" id="nm_reprog" checked style="margin-top:2px">
+        <span><strong>Traer los ítems Reprogramados al nuevo mes</strong>
+          <span id="nm_reprogInfo" style="display:block;color:var(--fg2);font-size:11px;margin-top:2px"></span></span>
+      </label>
+    </div>
+    <div style="margin-top:10px;padding:10px 12px;background:var(--gold2);border-radius:var(--r2);font-size:11px;color:#5D4037">
+      💡 El saldo inicial del primer cuadro del nuevo mes tomará el saldo final del último cuadro de <span id="nm_mesActual"></span>.
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('modalNuevoMes')">Cancelar</button>
+      <button class="btn btn-primary" onclick="confirmarNuevoMes()">✓ Abrir nuevo mes</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Programar Pagos -->
+<div class="modal-bg" id="modalProgramar" style="display:none">
+  <div class="modal" style="max-width:800px;width:95vw">
+    <h3>📋 Programar Pagos desde Presupuesto</h3>
+    <p style="font-size:12px;color:var(--fg2);margin-bottom:12px">Selecciona los ítems aprobados que deseas incluir en el cuadro activo. Los marcados como <strong>No Presupuestado</strong> se agregarán con ID = NP.</p>
+    <div style="display:flex;gap:8px;margin-bottom:10px;align-items:center;flex-wrap:wrap">
+      <select id="prog_area" class="btn btn-secondary btn-sm" style="cursor:pointer" onchange="filtrarProgItems()">
+        <option value="TODAS">Todas las áreas</option>
+      </select>
+      <select id="prog_estado" class="btn btn-secondary btn-sm" style="cursor:pointer" onchange="filtrarProgItems()">
+        <option value="TODOS">Todos los estados</option>
+        <option value="Aprobado Gerencia">Aprobado Gerencia</option>
+        <option value="Pago Parcial">⚡ Pago Parcial</option>
+        <option value="Solicitado a Gerencia">Solicitado a Gerencia</option>
+        <option value="Pendiente">Pendiente</option>
+      </select>
+      <label style="font-size:12px;cursor:pointer"><input type="checkbox" id="prog_incl_np" onchange="filtrarProgItems()"> Incluir No Presupuestados</label>
+      <label style="font-size:12px;cursor:pointer" title="Para programar el mismo rubro otra vez con otro proveedor"><input type="checkbox" id="prog_incl_prog" onchange="filtrarProgItems()"> Incluir ya programados (mismo rubro, otro proveedor)</label>
+      <div style="margin-left:auto">
+        <button class="btn btn-secondary btn-sm" onclick="selTodosItems(true)">Sel. todos</button>
+        <button class="btn btn-secondary btn-sm" onclick="selTodosItems(false)">Desel.</button>
+      </div>
+    </div>
+    <div id="progItemsWrap" style="max-height:380px;overflow-y:auto;border:1px solid var(--border);border-radius:var(--r2)">
+      <table style="width:100%;border-collapse:collapse;font-size:12px">
+        <thead style="position:sticky;top:0;background:var(--gv1);color:#fff">
+          <tr><th style="padding:8px 10px;text-align:left;width:32px"></th>
+            <th style="padding:8px 6px;text-align:left">ID</th>
+            <th style="padding:8px 6px;text-align:left">Área</th>
+            <th style="padding:8px 6px;text-align:left">Concepto / Proveedor</th>
+            <th style="padding:8px 6px;text-align:right">Valor</th>
+            <th style="padding:8px 6px;text-align:left">Estado</th>
+            <th style="padding:8px 6px;text-align:left">📅 Vcto.</th>
+          </tr>
+        </thead>
+        <tbody id="progItemsTbody"></tbody>
+      </table>
+    </div>
+    <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <div class="fg"><label style="font-size:11px">Fecha de pago <span style="color:var(--fg3)">(opcional: sin fecha no afecta el Saldo Actual)</span></label><input id="prog_fecha" type="date" style="font-size:12px"></div>
+      <div id="prog_total" style="margin-left:auto;font-size:13px;font-weight:700;color:var(--gv1)"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('modalProgramar')">Cancelar</button>
+      <button class="btn btn-primary" onclick="confirmarProgramar()">✓ Agregar al cuadro</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal confirmación proveedor/concepto al programar -->
+<div class="modal-bg" id="modalProgConf" style="display:none">
+  <div class="modal" style="max-width:480px">
+    <h3>✏️ Confirmar datos del pago</h3>
+    <div style="margin-bottom:12px;padding:10px 12px;background:var(--surf2);border-radius:var(--r2);font-size:12px">
+      <span id="pc_titulo" style="font-weight:700;color:var(--gv1)"></span>
+      <span style="margin-left:8px;color:var(--fg2)">Área: <span id="pc_area"></span></span>
+      <span style="margin-left:8px;font-weight:700;color:var(--fg3);text-decoration:line-through;font-size:11px">Pres: <span id="pc_valor"></span></span>
+    </div>
+    <div class="form-grid">
+      <div class="fg" style="grid-column:span 2"><label>Proveedor / Beneficiario</label><input id="pc_prov" placeholder="Nombre del proveedor o razón social"></div>
+      <div class="fg" style="grid-column:span 2"><label>Concepto / OC / Detalle</label><input id="pc_conc" placeholder="Ej: OC-2026-145 Suministros oficina"></div>
+      <div class="fg" style="grid-column:span 2"><label>💰 Valor real a pagar ($) <span style="font-weight:400;color:var(--fg3)">— edita si difiere del presupuestado</span></label><input id="pc_valorReal" type="text" inputmode="numeric" data-miles placeholder="Dejar vacío para usar el valor presupuestado"></div>
+    </div>
+    <div class="form-grid" style="margin-top:4px">
+      <div class="fg" style="grid-column:span 2">
+        <label>Tipo de pago</label>
+        <div style="display:flex;gap:10px;margin-top:4px">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;font-weight:600">
+            <input type="radio" name="tipoPago" id="tp_completo" value="completo" checked onchange="onTipoPagoChange()">
+            <span style="color:var(--gv2)">✅ Pago Completo</span>
+          </label>
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;font-weight:600">
+            <input type="radio" name="tipoPago" id="tp_parcial" value="parcial" onchange="onTipoPagoChange()">
+            <span style="color:var(--orange)">⚡ Pago Parcial</span>
+          </label>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:10px;padding:9px 12px;background:var(--gold2);border-radius:var(--r2);font-size:11px;color:#5D4037" id="pc_tip">
+      💡 <strong>Pago Completo:</strong> el ítem se marcará como <em>Ejecutado</em> al cerrar el cuadro y no podrá volver a programarse.<br>
+      <strong>Pago Parcial:</strong> quedará como <em>Pago Parcial</em> y podrás llamarlo de nuevo en un cuadro futuro por el saldo restante.
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="saltarProgItem()">Omitir ítem</button>
+      <button class="btn btn-primary" onclick="confirmarProgItem()">Continuar →</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Obligación Financiera -->
+<div class="modal-bg" id="modalOblig" style="display:none">
+  <div class="modal" style="max-width:560px">
+    <h3>🏦 Obligación Financiera</h3>
+    <input type="hidden" id="ob_idx">
+    <div class="form-grid">
+      <div class="fg"><label>ID / Código</label><input id="ob_id" placeholder="Ej: CR-001"></div>
+      <div class="fg"><label>Tipo</label>
+        <select id="ob_tipo"><option>Crédito</option><option>Leasing</option><option>Pagaré</option><option>Obligación Financiera</option><option>Otro</option></select>
+      </div>
+      <div class="fg" style="grid-column:span 2"><label>Entidad / Obligación</label><input id="ob_entidad" placeholder="Banco, entidad o descripción"></div>
+      <div class="fg" style="grid-column:span 2"><label>💰 Valor inicial de la obligación ($)</label><input id="ob_valorInicial" type="text" inputmode="numeric" data-miles placeholder="Capital original del crédito"></div>
+      <div class="fg"><label>Cuota total ($)</label><input id="ob_cuota" type="text" inputmode="numeric" data-miles placeholder="0"></div>
+      <div class="fg"><label>Capital ($)</label><input id="ob_capital" type="text" inputmode="numeric" data-miles placeholder="0"></div>
+      <div class="fg"><label>Intereses ($)</label><input id="ob_intereses" type="text" inputmode="numeric" data-miles placeholder="0"></div>
+      <div class="fg"><label>Saldo deuda ($)</label><input id="ob_saldo" type="text" inputmode="numeric" data-miles placeholder="0"></div>
+      <div class="fg"><label>Cuota Número</label><input id="ob_cuotaNum" type="number" placeholder="1" min="1"></div>
+      <div class="fg"><label>Total de cuotas</label><input id="ob_cuotaTotal" type="number" placeholder="Ej: 36" min="1"></div>
+      <div class="fg"><label>Fecha vencimiento</label><input id="ob_vcto" placeholder="Ej: 15/ENE/2027"></div>
+      <div class="fg"><label>📅 Mes de inicio de pagos</label>
+        <select id="ob_mesInicio"><option value="">-- Mismo mes activo --</option><option>ENERO</option><option>FEBRERO</option><option>MARZO</option><option>ABRIL</option><option>MAYO</option><option>JUNIO</option><option>JULIO</option><option>AGOSTO</option><option>SEPTIEMBRE</option><option>OCTUBRE</option><option>NOVIEMBRE</option><option>DICIEMBRE</option></select>
+      </div>
+      <div class="fg"><label>Estado</label>
+        <select id="ob_estado"><option>Vigente</option><option>En negociación</option><option>Cancelada</option></select>
+      </div>
+    </div>
+    <div style="margin-top:10px;padding:10px 12px;background:var(--gold2);border-radius:var(--r2);font-size:11px;color:#5D4037">
+      💡 Al abrir nuevo mes, el saldo se actualiza automáticamente restando el capital de esta cuota.
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('modalOblig')">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarOblig()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Crédito Proveedor -->
+<div class="modal-bg" id="modalCredProv" style="display:none">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header"><h3>🤝 Crédito Proveedor</h3><button class="modal-close" onclick="closeModal('modalCredProv')">✕</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="cp_idx"><input type="hidden" id="cp_id">
+      <div class="form-row">
+        <div class="form-group" style="flex:2">
+          <label>Proveedor *</label>
+          <input id="cp_proveedor" placeholder="Nombre del proveedor">
+        </div>
+        <div class="form-group">
+          <label>Área</label>
+          <select id="cp_area">
+            <option>Financiero</option><option>Gestión Humana</option><option selected>Operaciones</option><option>Administrativo</option><option>Gerencia</option><option>HSEQ</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group" style="flex:2">
+          <label>Categoría</label>
+          <input id="cp_cat" placeholder="Ej: Suministros, Materiales">
+        </div>
+        <div class="form-group">
+          <label>Plazo (días)</label>
+          <input id="cp_plazo" type="number" placeholder="30">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group" style="flex:2">
+          <label>N° Factura</label>
+          <input id="cp_factura" placeholder="Ej: FE-2026-0845">
+        </div>
+        <div class="form-group">
+          <label>Cupo Total $</label>
+          <input id="cp_cupo" type="text" inputmode="numeric" data-miles placeholder="0">
+        </div>
+        <div class="form-group">
+          <label>Saldo Mes $</label>
+          <input id="cp_saldo" type="text" inputmode="numeric" data-miles placeholder="0">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Fecha Vencimiento Pago</label>
+          <input id="cp_vcto" type="date">
+        </div>
+        <div class="form-group">
+          <label>Estado</label>
+          <select id="cp_estado">
+            <option>Al día</option><option>Por vencer</option><option>Vencido</option><option>Cancelado</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('modalCredProv')">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarCredProv()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal eliminar obligación -->
+<div class="modal-bg" id="modalElimOblig" style="display:none">
+  <div class="modal" style="max-width:360px">
+    <h3>Eliminar obligación</h3>
+    <p id="elimObligDesc" style="margin:12px 0;font-size:13px;color:var(--fg2)"></p>
+    <input type="hidden" id="elimObligIdx">
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('modalElimOblig')">Cancelar</button>
+      <button class="btn btn-danger" onclick="ejecutarElimOblig()">🗑 Eliminar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal cancelación anticipada -->
+<div class="modal-bg" id="modalCancelOblig" style="display:none">
+  <div class="modal" style="max-width:420px">
+    <h3 style="color:var(--orange)">💳 Cancelar obligación anticipadamente</h3>
+    <p id="cancelObligDesc" style="margin:12px 0;font-size:13px;color:var(--fg2)"></p>
+    <input type="hidden" id="cancelObligIdx">
+    <div class="fg" style="margin-bottom:10px">
+      <label>Fecha de cancelación</label>
+      <input id="cancelObligFecha" type="date">
+    </div>
+    <div class="fg" style="margin-bottom:10px">
+      <label>Saldo cancelado ($)</label>
+      <input id="cancelObligSaldo" type="text" inputmode="numeric" data-miles placeholder="Valor total pagado anticipadamente">
+    </div>
+    <div class="fg" style="margin-bottom:14px">
+      <label>Observación (opcional)</label>
+      <input id="cancelObligObs" placeholder="Ej: Cancelación total con recursos propios">
+    </div>
+    <div style="background:var(--orangebg);border:1px solid var(--orange);border-radius:var(--r2);padding:10px 12px;font-size:12px;color:var(--orange);margin-bottom:14px">
+      ⚠️ Esto marcará la obligación como <strong>Cancelada</strong> y eliminará su ítem del presupuesto.
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('modalCancelOblig')">Volver</button>
+      <button class="btn" style="background:var(--orange);color:#fff" onclick="ejecutarCancelOblig()">✅ Confirmar cancelación</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal NP -->
+<div class="modal-bg" id="modalNP" style="display:none">
+  <div class="modal">
+    <h3>➕ Pago No Presupuestado</h3>
+    <div class="form-grid">
+      <div class="fg" style="grid-column:span 2"><label>Proveedor / Beneficiario</label><input id="np_prov" placeholder="Nombre del proveedor"></div>
+      <div class="fg" style="grid-column:span 2"><label>Concepto</label><input id="np_conc" placeholder="Descripción del pago"></div>
+      <div class="fg"><label>Valor ($)</label><input id="np_val" type="text" inputmode="numeric" data-miles placeholder="0"></div>
+      <div class="fg"><label>Área</label>
+        <select id="np_area">
+          <option>Financiero</option><option>Gestión Humana</option><option>Operaciones</option>
+          <option>Administrativo</option><option selected>Gerencia</option><option>HSEQ</option>
+        </select>
+      </div>
+      <div class="fg"><label>Fecha</label><input id="np_fecha" type="date"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('modalNP')">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarNP()">+ Agregar NP</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal confirmar eliminar ítem presupuesto -->
+<div class="modal-bg" id="modalElimItem" style="display:none">
+  <div class="modal" style="max-width:360px">
+    <h3>Eliminar ítem</h3>
+    <p id="elimItemDesc" style="margin:12px 0;font-size:13px;color:var(--fg2)"></p>
+    <input type="hidden" id="elimItemIdx">
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('modalElimItem')">Cancelar</button>
+      <button class="btn btn-danger" onclick="ejecutarElimItem()">✕ Eliminar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal confirmar eliminar pago -->
+<div class="modal-bg" id="modalSaldoIni" style="display:none">
+  <div class="modal" style="max-width:360px">
+    <h3>🏁 Saldo Inicio del Mes</h3>
+    <p style="font-size:12px;color:var(--fg2);margin:8px 0 14px">Ingresa el saldo real con el que inició <strong id="saldoIniMesLabel"></strong>. Este valor se guarda y se usa como referencia fija.</p>
+    <input type="text" inputmode="numeric" data-miles id="saldoIniInput" step="1" placeholder="Ej: -103213670"
+      style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:var(--r);font-size:14px;font-weight:700;box-sizing:border-box">
+    <div class="modal-actions" style="margin-top:16px">
+      <button class="btn btn-secondary" onclick="closeModal('modalSaldoIni')">Cancelar</button>
+      <button class="btn" style="background:var(--gv2);color:#fff" onclick="guardarSaldoIniMes()">✓ Guardar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modalReabrirEjec" style="display:none">
+  <div class="modal" style="max-width:400px">
+    <h3>↩ Reabrir como Pago Parcial</h3>
+    <p style="font-size:13px;color:var(--fg2);margin:10px 0 4px">Ítem: <strong id="reabrir_desc"></strong></p>
+    <p style="font-size:12px;color:var(--fg2);margin:0 0 14px">Presupuestado: <span id="reabrir_pres" style="font-weight:700"></span></p>
+    <label style="font-size:12px;font-weight:600;display:block;margin-bottom:4px">Saldo pendiente por pagar</label>
+    <input type="text" inputmode="numeric" data-miles id="reabrir_saldo" min="0" step="1000" placeholder="Ingrese el valor pendiente"
+      style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:var(--r);font-size:14px;font-weight:700;box-sizing:border-box">
+    <p style="font-size:11px;color:var(--fg3);margin:8px 0 0">El ítem pasará a estado <strong>Pago Parcial</strong> y podrá programarse de nuevo por este saldo.</p>
+    <input type="hidden" id="reabrir_idx">
+    <div class="modal-actions" style="margin-top:16px">
+      <button class="btn btn-secondary" onclick="closeModal('modalReabrirEjec')">Cancelar</button>
+      <button class="btn" style="background:var(--orange);color:#fff" onclick="ejecutarReabrir()">↩ Reabrir</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modalElimPago" style="display:none">
+  <div class="modal" style="max-width:360px">
+    <h3>Quitar pago del cuadro</h3>
+    <p id="elimPagoDesc" style="margin:12px 0;font-size:13px;color:var(--fg2)"></p>
+    <input type="hidden" id="elimCuadroId">
+    <input type="hidden" id="elimPagoIdx">
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('modalElimPago')">Cancelar</button>
+      <button class="btn btn-danger" onclick="ejecutarElimPago()">🗑 Quitar</button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="xlsmInput" accept=".xlsm,.xlsx" style="display:none" onchange="importarExcel(event)">
+<input type="file" id="jsonInput" accept=".json" style="display:none" onchange="importarJSON(event)">
+<div class="toast-cont" id="toasts"></div>
+
+
+<script src="js/config.js"></script>
+<script src="js/core/state.js"></script>
+<script src="js/core/estados.js"></script>
+<script src="js/core/helpers.js"></script>
+<script src="js/core/respaldos.js"></script>
+<script src="js/core/ui.js"></script>
+<script src="js/core/import-export.js"></script>
+<script src="js/modules/dashboard.js"></script>
+<script src="js/modules/gerencia.js"></script>
+<script src="js/modules/obligaciones.js"></script>
+<script src="js/modules/credprov.js"></script>
+<script src="js/modules/presupuesto.js"></script>
+<script src="js/modules/pagos.js"></script>
+<script src="js/modules/programar.js"></script>
+<script src="js/modules/saldos.js"></script>
+<script src="js/modules/variaciones.js"></script>
+<script src="js/modules/pendientes.js"></script>
+<script src="js/modules/config.js"></script>
+<script src="js/pdf/pdfs.js"></script>
+<script src="js/core/utils.js"></script>
+<script src="js/modules/usuarios.js"></script>
+<script src="js/cloud/sync.js"></script>
+<script src="js/cloud/permisos.js"></script>
+<script src="js/cloud/auth.js"></script>
+<script src="js/boot.js"></script>
+</body>
+</html>

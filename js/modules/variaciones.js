@@ -1,0 +1,77 @@
+/* ══ MÓDULO: VARIACIONES ══ */
+function renderVariaciones(){
+  document.getElementById('kpiRow').style.display='none';
+  document.getElementById('topTitle').textContent='Variaciones Presupuestales';
+  document.getElementById('topSub').textContent=`${DB.config.mes} ${DB.config.ano}`;
+  document.getElementById('topActions').innerHTML=`<button class="btn btn-gold btn-sm" onclick="pdfVariaciones()">⬇ PDF Variaciones</button> <button class="btn btn-gold btn-sm" onclick="pdfVariacionesArea()">⬇ PDF por Área</button>`;
+
+  const items=DB.presupuesto;
+  if(!items.length){
+    document.getElementById('scrollArea').innerHTML=`<div class="empty"><div class="ico">📉</div><h3>Sin presupuesto</h3><p>Importa el Excel primero para ver las variaciones.</p></div>`;
+    return;
+  }
+
+  // Recalcular ejecutados desde los cuadros
+  const ejecutadosPorId={};
+  Object.assign(ejecutadosPorId, calcEjecutadoPorId());
+  items.forEach(it=>{ it.ejecutado=ejecutadosPorId[it.id]||0; });
+
+  const totalPres=items.reduce((s,i)=>s+i.valor,0);
+  const totalEjec=items.reduce((s,i)=>s+i.ejecutado,0);
+  const totalVar=totalEjec-totalPres;
+  const totalPct=pct(totalEjec,totalPres);
+
+  const byArea={};
+  items.forEach(it=>{ if(!byArea[it.area])byArea[it.area]=[]; byArea[it.area].push(it); });
+
+  let html=`<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px">
+    <div class="card"><div class="kpi-label" style="color:var(--fg2)">Presupuestado</div>
+      <div style="font-size:16px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums">${fmt(totalPres)}</div></div>
+    <div class="card"><div class="kpi-label" style="color:var(--fg2)">Ejecutado</div>
+      <div style="font-size:16px;font-weight:700;color:var(--gv2);margin-top:4px;font-variant-numeric:tabular-nums">${fmt(totalEjec)}</div></div>
+    <div class="card"><div class="kpi-label" style="color:var(--fg2)">Variación $</div>
+      <div style="font-size:16px;font-weight:700;color:${totalVar>0?'var(--red)':'var(--gv2)'};margin-top:4px;font-variant-numeric:tabular-nums">${fmt(totalVar)}</div></div>
+    <div class="card"><div class="kpi-label" style="color:var(--fg2)">% Ejecución</div>
+      <div style="font-size:22px;font-weight:700;color:${totalPct>100?'var(--red)':totalPct>80?'var(--orange)':'var(--gv2)'};margin-top:4px">${totalPct}%</div>
+      <div class="prog-bar" style="margin-top:8px"><div class="prog-fill ${totalPct>100?'over':totalPct>80?'warn':''}" style="width:${Math.min(totalPct,100)}%"></div></div>
+    </div>
+  </div>`;
+
+  AREA_ORDER.forEach(area=>{
+    const its=(byArea[area]||[]);
+    if(!its.length)return;
+    const aPres=its.reduce((s,i)=>s+i.valor,0);
+    const aEjec=its.reduce((s,i)=>s+i.ejecutado,0);
+    const aVar=aEjec-aPres;
+    const aPct=pct(aEjec,aPres);
+    html+=`<div class="var-area-head">
+      <h4>${area}</h4>
+      <span class="area-kpi">Ejec: ${fmt(aEjec)} / ${fmt(aPres)} · ${aPct}% · Var: ${fmt(aVar)}</span>
+    </div>
+    <div class="tbl-wrap" style="border-radius:0 0 var(--r) var(--r);margin-bottom:4px">
+    <table><thead><tr>
+      <th>ID</th><th>Concepto</th><th>Proveedor</th>
+      <th class="r">Presupuestado</th><th class="r">Ejecutado</th><th class="r">Variación $</th><th>% Ejec</th><th>Estado</th>
+    </tr></thead><tbody>`;
+    sortArea(its).forEach(item=>{
+      const var$=item.ejecutado-item.valor;
+      const p=pct(item.ejecutado,item.valor);
+      const estadoC={'Aprobado Gerencia':'chip-ok','Pendiente':'chip-pend','Solicitado a Gerencia':'chip-sol','Reprogramado':'chip-reprogram','Cancelado':'chip-cancel','Pago Parcial':'chip-parcial','Ejecutado':'chip-ejec','Programado':'chip-prog'}[item.estado]||'chip-pend';
+      html+=`<tr>
+        <td class="id">${item.id}</td><td>${item.conc}</td><td class="muted">${item.prov}</td>
+        <td class="r bold">${fmt(item.valor)}</td>
+        <td class="r" style="color:${item.ejecutado?'var(--gv2)':'var(--fg3)'}">${item.ejecutado?fmt(item.ejecutado):'—'}</td>
+        <td class="r ${var$>0?'neg':var$<0?'pos':''}">${item.ejecutado?fmt(var$):'—'}</td>
+        <td><span style="font-size:11px;font-weight:700;color:${p>100?'var(--red)':p>80?'var(--orange)':'var(--gv2)'}">${item.ejecutado?p+'%':'—'}</span></td>
+        <td><span class="chip ${estadoC}">${item.estado}</span></td>
+      </tr>`;
+    });
+    html+=`<tr class="tfoot-row"><td colspan="3">TOTAL ${area.toUpperCase()}</td>
+      <td class="r">${fmt(aPres)}</td><td class="r" style="color:var(--gv2)">${fmt(aEjec)}</td>
+      <td class="r ${aVar>0?'neg':'pos'}">${fmt(aVar)}</td><td>${aPct}%</td><td></td></tr>
+    </tbody></table></div>`;
+  });
+
+  document.getElementById('scrollArea').innerHTML=html;
+}
+
