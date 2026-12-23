@@ -192,7 +192,7 @@ function pdfCuadro(){
 
 function pdfPendientes(){
   sincEstadosPresupuesto();
-  const aprobados=DB.presupuesto.filter(i=>(i.estado==='Aprobado Gerencia'||i.estado==='Programado')&&!i.ejecutado);
+  const aprobados=listaPendientes();
   if(!aprobados.length){ toast('Sin pendientes','warn'); return; }
   const { jsPDF }=window.jspdf;
   const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'letter'});
@@ -200,7 +200,7 @@ function pdfPendientes(){
   const cfg=DB.config;
   drawPDFHeader(doc,`COMPROMISOS PENDIENTES — ${cfg.mes} ${cfg.ano}`,'Área Financiera',hoy(),1,PW,PH,ML,MR,cfg.empresa,cfg.nit);
   let y=MT+2;
-  const totalPend=aprobados.reduce((s,i)=>s+i.valor,0);
+  const totalPend=aprobados.reduce((s,i)=>s+i._pv,0);
   doc.setFillColor(26,94,32); doc.rect(ML,y,PW-ML-MR,10,'F');
   doc.setFillColor(249,168,37); doc.rect(ML,y+10,PW-ML-MR,0.5,'F');
   doc.setTextColor(255,255,255); doc.setFontSize(10); doc.setFont('helvetica','bold');
@@ -213,8 +213,8 @@ function pdfPendientes(){
     const its=(byArea[area]||[]);
     if(!its.length)return;
     rows.push([{content:`▸ ${area}`,colSpan:5,styles:{fontStyle:'bold',fillColor:[232,245,233],textColor:[46,125,50]}}]);
-    sortArea(its).forEach(item=>rows.push([item.id,item.conc,item.prov,item.cat,fmt(item.valor)]));
-    const sub=its.reduce((s,i)=>s+i.valor,0);
+    sortArea(its).forEach(item=>rows.push([item.id,item.conc+(item._parcial?`  [SALDO PARCIAL · pagado ${fmt(item._pagado)} de ${fmt(item.valor)}]`:''),item.prov,item.cat,fmt(item._pv)]));
+    const sub=its.reduce((s,i)=>s+i._pv,0);
     rows.push([{content:`SUBTOTAL ${area.toUpperCase()}`,colSpan:4,styles:{fontStyle:'bold',fillColor:[200,230,201],textColor:[26,94,32]}},
       {content:fmt(sub),styles:{fontStyle:'bold',halign:'right',fillColor:[200,230,201],textColor:[26,94,32]}}]);
   });
