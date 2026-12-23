@@ -15,7 +15,7 @@ function renderDashboard(){
   const sf=sd.saldo;
   const totalPres=items.reduce((s,i)=>s+i.valor,0);
   const totalEjec=items.reduce((s,i)=>s+i.ejecutado,0);
-  const totalPend=items.filter(i=>(i.estado==='Aprobado Gerencia'||i.estado==='Programado')&&!i.ejecutado).reduce((s,i)=>s+i.valor,0);
+  const totalPend=listaPendientes().reduce((s,i)=>s+i._pv,0); // mismo cálculo que el módulo Pendientes (incluye saldos parciales)
   const totalObligs=DB.obligaciones.reduce((s,o)=>s+o.cuota,0);
   const pctEjec=pct(totalEjec,totalPres);
   const sfColor=sf<0?'var(--red)':'var(--gv2)';

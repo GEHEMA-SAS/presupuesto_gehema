@@ -18,7 +18,7 @@ function renderDashboardLectura(){
   const totalPres=items.reduce((t,i)=>t+(i.valor||0),0);
   const totalEjec=items.reduce((t,i)=>t+i.ejecutado,0);
   const pctEj=totalPres?Math.round(totalEjec/totalPres*100):0;
-  const pend=items.filter(i=>(i.estado==='Aprobado Gerencia'||i.estado==='Programado')&&!i.ejecutado).reduce((t,i)=>t+(i.valor||0),0);
+  const pend=listaPendientes().reduce((t,i)=>t+i._pv,0); // igual que el módulo Pendientes
   const hoyMs=new Date().setHours(0,0,0,0);
   const valorVenc=i=>(i.estado==='Pago Parcial'&&i._saldoPendiente>0)?i._saldoPendiente:(i.valor||0);
   const venc=items.filter(i=>i.fechaPago&&!['Ejecutado','Cancelado','Reprogramado'].includes(i.estado)&&new Date(i.fechaPago+'T00:00:00').getTime()<hoyMs)

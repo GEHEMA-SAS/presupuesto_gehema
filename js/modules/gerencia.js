@@ -52,7 +52,7 @@ function gerData(){
   const ingRec=cuadros.reduce((t,c)=>t+sumIngRecibidos(c),0);
   const ingEsp=cuadros.reduce((t,c)=>t+sumIngEsperados(c),0);
   const egrPag=cuadros.reduce((t,c)=>t+(c.pagos||[]).filter(p=>p.fecha).reduce((a,p)=>a+(p.valor||0),0),0);
-  const pend=items.filter(i=>(i.estado==='Aprobado Gerencia'||i.estado==='Programado')&&!ejecDe(i)).reduce((t,i)=>t+(i.valor||0),0);
+  const _idsG=new Set(items.map(i=>i.id)); const pend=listaPendientes().filter(i=>_idsG.has(i.id)).reduce((t,i)=>t+i._pv,0); // igual que el módulo Pendientes
   const sIni=saldoInicioMesValor();
   const kpis=[
     ['SALDO INICIO DEL MES',sIni==null?'—':fmt(sIni),sIni!=null&&sIni<0],
