@@ -526,6 +526,15 @@ function pdfVariaciones(areaFiltro){
     }
   });
 
+  // ── Ingresos: presupuestado vs recibido (solo en el informe general) ──
+  if(!soloArea&&typeof ingresosMesData==='function'){
+    const di=ingresosMesData();
+    if(di.lineas.length){
+      doc.addPage();
+      agregarSeccionIngresosPDF(doc,di,TOP+2,{ML,MR,PW});
+    }
+  }
+
   // Headers y footers en todas las páginas
   const nPags=doc.internal.getNumberOfPages();
   for(let p=1;p<=nPags;p++){

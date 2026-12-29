@@ -55,6 +55,7 @@ function renderPagos(){
       <div class="fg"><label>Fecha</label><input id="ingF" placeholder="DD/MM/AAAA" style="width:120px"></div>
       <div class="fg"><label>Origen</label><input id="ingD" placeholder="Ej. CREDIPAGO" style="width:200px"></div>
       <div class="fg"><label>Valor $</label><input id="ingV" placeholder="12.000.000" style="width:150px"></div>
+      <div class="fg"><label>Línea de ingreso presupuestado</label><select id="ingL" style="width:220px">${opcionesLineaIngreso(c,'')}</select></div>
       <div class="fg"><label>Estado</label><select id="ingE" style="width:130px"><option value="Recibido">✓ Recibido</option><option value="Esperado">⏳ Por recibir</option></select></div>
       <button class="btn btn-primary btn-sm" onclick="addIngreso()">+ Agregar</button>
     </div>`}`;
@@ -67,6 +68,11 @@ function renderPagos(){
         ${c.cerrado?`<div class="ing-item-desc">${ing.desc}</div>`:`<input type="text" class="ing-item-desc" value="${String(ing.desc||'').replace(/"/g,'&quot;')}" title="Editar concepto del ingreso"
           style="border:none;background:transparent;font:inherit;color:inherit;width:100%;min-width:180px;border-bottom:1px dashed var(--border);cursor:text"
           onchange="editarIngresoDesc(${i},this.value)">`}</div>
+      ${(()=>{
+        const ln=(DB.ingPres||[]).find(l=>l.id===ing.linea);
+        if(c.cerrado)return `<div style="font-size:11px;color:var(--fg2);min-width:120px">${ln?escH(ln.fuente):'<em style="color:var(--fg3)">Sin presupuestar</em>'}</div>`;
+        return `<select title="Línea del presupuesto de ingresos" onchange="editarIngresoLinea(${i},this.value)" style="font-size:11px;max-width:190px">${opcionesLineaIngreso(c,ing.linea||'')}</select>`;
+      })()}
       ${(()=>{
         const rec=ingRecibido(ing);
         const chip=`<span class="chip ${rec?'chip-ok':'chip-pend'}">${rec?'✓ Recibido':'⏳ Por recibir'}</span>`;
@@ -188,7 +194,8 @@ function addIngreso(){
   if(!fecha||!desc||!valor){ toast('Completa los campos de ingreso','err'); return; }
   if(!c.ingresos)c.ingresos=[];
   const estado=document.getElementById('ingE')?.value==='Esperado'?'Esperado':'Recibido';
-  c.ingresos.push({fecha,desc,valor,estado,fechaRecibido:estado==='Recibido'?hoy():''});
+  const linea=document.getElementById('ingL')?.value||'';
+  c.ingresos.push({fecha,desc,valor,estado,fechaRecibido:estado==='Recibido'?hoy():'',...(linea?{linea}:{})});
   save(); renderPagos(); renderSidebar(); toast(`✓ Ingreso ${fmt(valor)} ${estado==='Esperado'?'(por recibir)':'recibido'}`,'ok');
 }
 function editarIngresoDesc(i,nuevo){

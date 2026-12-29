@@ -37,6 +37,21 @@ function renderVariaciones(){
     </div>
   </div>`;
 
+  // ── Ingresos: presupuestado vs recibido (solo si hay presupuesto de ingresos y el usuario puede verlo) ──
+  if(typeof Sync==='undefined'||Sync.puedeGuardar()){
+    const di=ingresosMesData();
+    if(di.lineas.length){
+      const cv=v=>v>0?'var(--gv2)':v<0?'var(--red)':'var(--fg2)';
+      html+=`<div class="var-area-head"><h4>💵 Ingresos — presupuestado vs recibido</h4>
+        <span class="area-kpi">Recibido: ${fmt(di.tRec)} / ${fmt(di.tEsp)} · ${di.cumpl}% · Var: ${fmt(di.variacion)}</span></div>
+        <div class="tbl-wrap" style="border-radius:0 0 var(--r) var(--r);margin-bottom:12px"><table><thead><tr><th>Cliente / fuente</th><th>Concepto</th><th class="r">Esperado</th><th class="r">Recibido</th><th class="r">Por recibir</th><th class="r">Variación $</th><th>% Cumpl.</th></tr></thead><tbody>
+        ${di.lineas.map(l=>`<tr><td><strong>${escH(l.fuente)}</strong></td><td class="muted">${escH(l.conc||'')}</td><td class="r">${fmt(l.esperado)}</td><td class="r" style="color:var(--gv2)">${l.recibido?fmt(l.recibido):'—'}</td><td class="r" style="color:var(--orange)">${l.porRecibir?fmt(l.porRecibir):'—'}</td><td class="r" style="color:${cv(l.variacion)}">${fmt(l.variacion)}</td><td>${l.cumpl}%</td></tr>`).join('')}
+        ${di.sinLinea.length?`<tr><td colspan="3"><em>Ingresos no presupuestados</em></td><td class="r" style="color:var(--orange)">${fmt(di.sinRec)}</td><td class="r">${di.sinPor?fmt(di.sinPor):'—'}</td><td></td><td></td></tr>`:''}
+        <tr class="tfoot-row"><td colspan="2">TOTAL INGRESOS</td><td class="r">${fmt(di.tEsp)}</td><td class="r">${fmt(di.totalRec)}</td><td class="r">${fmt(di.tPor+di.sinPor)}</td><td class="r" style="color:${cv(di.variacionTotal)}">${fmt(di.variacionTotal)}</td><td>${di.tEsp?Math.round(di.totalRec/di.tEsp*100):0}%</td></tr>
+        </tbody></table></div>`;
+    }
+  }
+
   AREA_ORDER.forEach(area=>{
     const its=(byArea[area]||[]);
     if(!its.length)return;

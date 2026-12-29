@@ -44,6 +44,7 @@ function goMod(m){
   else if(m==='obligaciones')renderObligaciones();
   else if(m==='credprov')renderCredProv();
   else if(m==='gerencia')renderGerencia();
+  else if(m==='ingpres')renderIngresosPres();
   else if(m==='usuarios')renderUsuarios();
   else if(m==='config')renderConfig();
 }

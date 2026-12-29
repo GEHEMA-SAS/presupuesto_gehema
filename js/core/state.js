@@ -11,7 +11,8 @@ let DB = {
   currentMod: 'dashboard',
   obligaciones: [],   // {id,tipo,entidad,mes,estado,vcto,cuota,capital,intereses,saldo,cuotaNum}
   credprov: [],        // {id,proveedor,area,cat,cupo,plazo,saldo,vcto,estado,mes,ano}
-  flujoSemanal: []    // {semana,periodo,requerido,pagado,pendiente}
+  flujoSemanal: [],   // {semana,periodo,requerido,pagado,pendiente}
+  ingPres: []         // presupuesto de ingresos: {id,mes,ano,fuente,conc,fecha,valor}
 };
 let _editItemIdx = null;
 const DB_BASE = JSON.parse(JSON.stringify(DB)); // plantilla vacía del estado
