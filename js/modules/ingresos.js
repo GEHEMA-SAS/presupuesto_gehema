@@ -174,7 +174,7 @@ function agregarSeccionIngresosPDF(doc,d,y,o){
   y+=17;
   const body=d.lineas.map(l=>[l.fuente,l.conc||'',l.fecha?fechaVis(l.fecha):'—',P(l.esperado),l.recibido?P(l.recibido):'—',l.porRecibir?P(l.porRecibir):'—',P(l.variacion),l.cumpl+'%']);
   body.push(['TOTAL PRESUPUESTADO','','',P(d.tEsp),P(d.tRec),P(d.tPor),P(d.variacion),d.cumpl+'%']);
-  if(d.sinLinea.length)body.push(['Ingresos NO presupuestados','(sin línea)','','—',P(d.sinRec),d.sinPor?P(d.sinPor):'—','',''] );
+  if(d.sinLinea.length)body.push(['Ingresos NO presupuestados','(detalle abajo)','','—',P(d.sinRec),d.sinPor?P(d.sinPor):'—','',''] );
   body.push(['TOTAL RECIBIDO EN EL MES','','',P(d.tEsp),P(d.totalRec),'',P(d.variacionTotal),d.tEsp?Math.round(d.totalRec/d.tEsp*100)+'%':'—']);
   const nL=d.lineas.length;
   doc.autoTable({startY:y,head:[['CLIENTE / FUENTE','CONCEPTO','FECHA EST.','ESPERADO','RECIBIDO','POR RECIBIR','VARIACIÓN $','% CUMPL.']],body,theme:'grid',
@@ -186,5 +186,28 @@ function agregarSeccionIngresosPDF(doc,d,y,o){
       else if(d.sinLinea.length&&r===nL+1){h.cell.styles.fillColor=[255,243,224];h.cell.styles.textColor=[230,81,0];}
       else if(h.column.index===6&&r<nL){ const v=d.lineas[r].variacion; h.cell.styles.textColor=v<0?[183,28,28]:v>0?GV2:[90,90,90]; } },
     margin:{left:o.ML,right:o.MR}});
-  return doc.lastAutoTable.finalY;
+  let yf=doc.lastAutoTable.finalY;
+  // Detalle de ingresos NO presupuestados
+  if(d.sinLinea.length){
+    const NA=[230,81,0];
+    const ord=[...d.sinLinea].sort((a,b)=>fechaKey(a.fecha)<fechaKey(b.fecha)?-1:fechaKey(a.fecha)>fechaKey(b.fecha)?1:0);
+    const det=ord.map(i=>[i._cuadro,i.fecha||'—',i.desc||'',ingRecibido(i)?'Recibido':'Por recibir',P(i.valor)]);
+    det.push(['SUBTOTAL NO PRESUPUESTADO','','','',P(d.sinRec+d.sinPor)]);
+    yf+=7;
+    if(yf>270){doc.addPage();yf=20;}
+    doc.setFillColor(...NA); doc.rect(o.ML,yf,o.PW,8,'F');
+    doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(9);
+    doc.text('INGRESOS NO PRESUPUESTADOS — DETALLE',o.ML+3,yf+5.5);
+    doc.setFont('helvetica','normal'); doc.setFontSize(7);
+    doc.text(`Recibido: ${P(d.sinRec)}${d.sinPor?'  ·  Por recibir: '+P(d.sinPor):''}`,o.ML+o.PW-3,yf+5.5,{align:'right'});
+    doc.autoTable({startY:yf+8,head:[['CUADRO','FECHA','ORIGEN / CONCEPTO','ESTADO','VALOR']],body:det,theme:'striped',
+      headStyles:{fillColor:NA,textColor:255,fontStyle:'bold',fontSize:7,halign:'center',cellPadding:2},
+      bodyStyles:{fontSize:7,cellPadding:2},
+      columnStyles:{0:{cellWidth:38,halign:'center'},1:{cellWidth:24,halign:'center'},3:{cellWidth:24,halign:'center'},4:{cellWidth:34,halign:'right',fontStyle:'bold'}},
+      alternateRowStyles:{fillColor:[255,243,224]},
+      didParseCell:h=>{ if(h.section==='body'&&h.row.index===det.length-1){h.cell.styles.fillColor=[255,224,178];h.cell.styles.textColor=NA;h.cell.styles.fontStyle='bold';} },
+      margin:{left:o.ML,right:o.MR}});
+    yf=doc.lastAutoTable.finalY;
+  }
+  return yf;
 }
